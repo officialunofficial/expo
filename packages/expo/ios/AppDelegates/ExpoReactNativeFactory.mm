@@ -28,13 +28,15 @@
 
 #pragma mark - RCTHostDelegate
 
-#if TARGET_OS_OSX
-// TODO: remove when bumping react-native-macos to 0.85
-- (void)hostDidStart:(nonnull RCTHost *)host
-{
-  host.runtimeDelegate = self;
-}
-#endif
+// [macOS] Previously this file registered as the host's `runtimeDelegate` via a
+// `hostDidStart:` override, because react-native-macos < 0.84 carried
+// `host:didInitializeRuntime:` on the (now-deprecated) `RCTHostRuntimeDelegate`
+// rather than on `RCTHostDelegate`. As of react-native-macos 0.84 the method is
+// merged into `RCTHostDelegate`, so — exactly like iOS — being the host delegate
+// is sufficient. Registering as `runtimeDelegate` as well would make `RCTHost`
+// dispatch `host:didInitializeRuntime:` twice (once per delegate), building a
+// second EXAppContext that re-runs `Object.defineProperty(global, "expo", ...)`
+// and aborting with a jsi::JSError. macOS now shares the iOS code path.
 
 // [JS thread]
 - (void)host:(nonnull RCTHost *)host didInitializeRuntime:(facebook::jsi::Runtime &)runtime
